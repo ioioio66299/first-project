@@ -1,0 +1,123 @@
+
+#define TRIG_PIN 5
+#define ECHO_PIN 18
+#define RELAY_PIN 23
+
+// Tank height in centimeters
+const float TANK_HEIGHT = 30.0;
+
+// Water level limits
+const float LOW_LEVEL = 20.0;
+const float HIGH_LEVEL = 5.0;
+
+// Change this if your relay is active HIGH
+const int RELAY_ON = LOW;
+const int RELAY_OFF = HIGH;
+
+float distance;
+float waterLevel;
+float waterPercentage;
+
+bool pumpStatus = false;
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+
+  pinMode(RELAY_PIN, OUTPUT);
+
+  digitalWrite(RELAY_PIN, RELAY_OFF);
+
+  Serial.println("SMART WATER MANAGEMENT SYSTEM");
+  Serial.println("--------------------------------");
+}
+
+void loop() {
+
+  // Send ultrasonic pulse
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG_PIN, LOW);
+
+  // Read sensor distance
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+
+  if (duration == 0) {
+    Serial.println("Sensor error! Pump switched OFF.");
+    pumpStatus = false;
+    digitalWrite(RELAY_PIN, RELAY_OFF);
+    delay(1000);
+    return;
+  }
+
+  distance = duration * 0.0343 / 2;
+
+  // Calculate water level
+  waterLevel = TANK_HEIGHT - distance;
+
+  waterLevel = constrain(
+    waterLevel,
+    0,
+    TANK_HEIGHT
+  );
+
+  // Calculate percentage
+  waterPercentage =
+    (waterLevel / TANK_HEIGHT) * 100;
+
+  // Display information
+  Serial.println("\n--- WATER TANK STATUS ---");
+
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  Serial.print("Water Level: ");
+  Serial.print(waterLevel);
+  Serial.println(" cm");
+
+  Serial.print("Water Percentage: ");
+  Serial.print(waterPercentage);
+  Serial.println("%");
+
+  // Automatic pump control
+  if (waterLevel <= LOW_LEVEL) {
+
+    pumpStatus = true;
+
+  }
+
+  if (waterLevel >= TANK_HEIGHT - HIGH_LEVEL) {
+
+    pumpStatus = false;
+
+  }
+
+  // Control relay
+  if (pumpStatus) {
+
+    digitalWrite(RELAY_PIN, RELAY_ON);
+
+    Serial.println("Pump Status: ON");
+    Serial.println("Water Filling...");
+
+  }
+
+  else {
+
+    digitalWrite(RELAY_PIN, RELAY_OFF);
+
+    Serial.println("Pump Status: OFF");
+    Serial.println("Water Filling Stopped");
+
+  }
+
+  delay(1000);
+}
